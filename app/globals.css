@@ -15,13 +15,13 @@
 
 :root {
   color-scheme: light;
-  --cream: #f5f0e6;
-  --paper: #eee8de;
-  --red: #a95755;
-  --deep-red: #743a3a;
-  --ink: #242020;
-  --muted-ink: #756b65;
-  --line: rgba(36, 32, 32, 0.18);
+  --cream: #ffffff;
+  --paper: #f3f3f3;
+  --red: #111111;
+  --deep-red: #333333;
+  --ink: #111111;
+  --muted-ink: #777777;
+  --line: #e5e5e5;
   --display: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
   --sans: Arial, Helvetica, sans-serif;
   font-family: var(--sans);

@@ -1,10 +1,12 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import './majobela-home.css'
+import { StoreShell } from '@/components/store-shell'
 
 export const metadata: Metadata = {
   title: 'MAJOBELA — Clothing & Essentials',
-  description: 'Style that speaks without saying a word. Discover the MAJOBELA signature tee in white and black.',
+  description: 'Explore MAJOBELA T-shirts in sizes XS through 3XL, alongside the panel cap collection.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -27,7 +29,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light',
-  themeColor: '#f5f0e6',
+  themeColor: '#ffffff',
 }
 
 export default function RootLayout({
@@ -37,8 +39,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preload" as="image" href="/products/white-front.png" />
+        <link rel="preload" as="image" href="/products/black-front.png" />
+        <link rel="preload" as="image" href="/products/panel-cap-blue-front.png" />
+        <link rel="preload" as="image" href="/products/panel-cap-red-front.png" />
+      </head>
       <body className="antialiased">
-        {children}
+        <StoreShell>{children}</StoreShell>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
