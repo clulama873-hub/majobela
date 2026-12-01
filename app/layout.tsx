@@ -6,7 +6,7 @@ import { StoreShell } from '@/components/store-shell'
 
 export const metadata: Metadata = {
   title: 'MAJOBELA — Clothing & Essentials',
-  description: 'Style that speaks without saying a word. Discover the MAJOBELA signature tee in white and black.',
+  description: 'Explore all MAJOBELA T-shirt designs. Every tee is R200 and available in sizes XS to XL.',
   generator: 'v0.app',
   icons: {
     icon: [

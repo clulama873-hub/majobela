@@ -2,21 +2,28 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { PRODUCT_SIZES, type ProductSize } from "@/lib/products"
+
 export type CartItem = {
   productId: string
+  size: ProductSize
   quantity: number
 }
 
 type CartContextValue = {
   items: CartItem[]
   itemCount: number
-  addItem: (productId: string, quantity?: number) => void
-  setQuantity: (productId: string, quantity: number) => void
-  removeItem: (productId: string) => void
+  addItem: (productId: string, size?: ProductSize, quantity?: number) => void
+  setQuantity: (productId: string, size: ProductSize, quantity: number) => void
+  removeItem: (productId: string, size: ProductSize) => void
 }
 
 const CART_STORAGE_KEY = "majobela-cart-v1"
 const CartContext = createContext<CartContextValue | null>(null)
+
+function isProductSize(size: unknown): size is ProductSize {
+  return typeof size === "string" && PRODUCT_SIZES.some((availableSize) => availableSize === size)
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
@@ -28,12 +35,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (saved) {
         const parsed: unknown = JSON.parse(saved)
         if (Array.isArray(parsed)) {
-          setItems(parsed.filter((item): item is CartItem =>
-            typeof item?.productId === "string" &&
-            typeof item?.quantity === "number" &&
-            Number.isInteger(item.quantity) &&
-            item.quantity > 0,
-          ))
+          setItems(parsed.flatMap((item): CartItem[] => {
+            if (!item || typeof item !== "object") return []
+            const record = item as Record<string, unknown>
+            if (
+              typeof record.productId !== "string" ||
+              typeof record.quantity !== "number" ||
+              !Number.isInteger(record.quantity) ||
+              record.quantity <= 0
+            ) return []
+            return [{
+              productId: record.productId,
+              quantity: record.quantity,
+              size: isProductSize(record.size) ? record.size : "M",
+            }]
+          }))
         }
       }
     } catch {
@@ -51,23 +67,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [isReady, items])
 
-  const addItem = useCallback((productId: string, quantity = 1) => {
+  const addItem = useCallback((productId: string, size: ProductSize = "M", quantity = 1) => {
     setItems((current) => {
-      const existing = current.find((item) => item.productId === productId)
+      const existing = current.find((item) => item.productId === productId && item.size === size)
       return existing
-        ? current.map((item) => item.productId === productId ? { ...item, quantity: item.quantity + quantity } : item)
-        : [...current, { productId, quantity }]
+        ? current.map((item) => item.productId === productId && item.size === size ? { ...item, quantity: item.quantity + quantity } : item)
+        : [...current, { productId, size, quantity }]
     })
   }, [])
 
-  const setQuantity = useCallback((productId: string, quantity: number) => {
+  const setQuantity = useCallback((productId: string, size: ProductSize, quantity: number) => {
     setItems((current) => quantity > 0
-      ? current.map((item) => item.productId === productId ? { ...item, quantity } : item)
-      : current.filter((item) => item.productId !== productId))
+      ? current.map((item) => item.productId === productId && item.size === size ? { ...item, quantity } : item)
+      : current.filter((item) => item.productId !== productId || item.size !== size))
   }, [])
 
-  const removeItem = useCallback((productId: string) => {
-    setItems((current) => current.filter((item) => item.productId !== productId))
+  const removeItem = useCallback((productId: string, size: ProductSize) => {
+    setItems((current) => current.filter((item) => item.productId !== productId || item.size !== size))
   }, [])
 
   const value = useMemo(() => ({

@@ -10,7 +10,7 @@ import {
   Plus,
 } from "lucide-react"
 import { useCart } from "@/components/cart-provider"
-import { PRODUCTS } from "@/lib/products"
+import { PRODUCT_SIZES, PRODUCTS, type ProductSize } from "@/lib/products"
 
 const products = PRODUCTS
 
@@ -22,6 +22,7 @@ export function MajobelaHome() {
   const [showBack, setShowBack] = useState(false)
   const [transition, setTransition] = useState<Swap | null>(null)
   const [quantity, setQuantity] = useState(1)
+  const [selectedSize, setSelectedSize] = useState<ProductSize>("M")
   const { addItem } = useCart()
   const [isDragging, setIsDragging] = useState(false)
   const [dragDelta, setDragDelta] = useState(0)
@@ -107,8 +108,8 @@ export function MajobelaHome() {
     requestProductRef.current(nextIndex)
   }, [pauseAutoplay])
 
-  const addToCart = (index: number, amount: number) => {
-    addItem(products[index].id, amount)
+  const addToCart = (index: number, amount: number, size: ProductSize) => {
+    addItem(products[index].id, size, amount)
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -152,7 +153,7 @@ export function MajobelaHome() {
     pendingIndexRef.current = null
     setIsAutoPaused(true)
     if (interactionTimerRef.current) window.clearTimeout(interactionTimerRef.current)
-    setFlight({ src: showBack ? product.back : product.front, x: start.x, y: start.y, width, height, opacity: 1, scale: 1 })
+    setFlight({ src: showBack && product.back ? product.back : product.front, x: start.x, y: start.y, width, height, opacity: 1, scale: 1 })
     setIsFlying(true)
 
     const animateFlight = (now: number) => {
@@ -177,7 +178,7 @@ export function MajobelaHome() {
 
       setFlight(null)
       setIsFlying(false)
-      addToCart(activeIndexRef.current, quantity)
+      addToCart(activeIndexRef.current, quantity, selectedSize)
       setIsReturning(true)
       window.setTimeout(() => {
         setIsReturning(false)
@@ -214,7 +215,7 @@ export function MajobelaHome() {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target
       const onProductArrow = target instanceof HTMLElement && !!target.closest(".mb-product-controls")
-      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea") || (!onProductArrow && target.closest("button, a")))) return
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select") || (!onProductArrow && target.closest("button, a")))) return
       if (event.key === "ArrowLeft") {
         event.preventDefault()
         requestDirection(-1)
@@ -238,10 +239,10 @@ export function MajobelaHome() {
     <main className="mb-home">
       <section
         className={`mb-hero ${transition ? "is-swapping" : ""}`}
-        aria-label="Featured MAJOBELA OG tees"
+        aria-label="Featured MAJOBELA tees"
       >
         <div className="mb-hero-topline">
-          <span>{String(displayedIndex + 1).padStart(2, "0")} / 02</span>
+          <span>{String(displayedIndex + 1).padStart(2, "0")} / {String(products.length).padStart(2, "0")}</span>
           <span className="mb-topline-center"><i /> ORIGINAL COLLECTION</span>
           <span>EST. IN EXPRESSION</span>
         </div>
@@ -275,7 +276,7 @@ export function MajobelaHome() {
               className={`mb-product-visual ${activeIndex === 0 && !isReturning ? "mb-initial-drop" : ""} ${isReturning ? "mb-return-drop" : ""} ${isFlying ? "is-hidden" : ""} ${isDragging ? "is-dragging" : ""}`}
               style={isDragging ? { transform: `translate3d(${dragDelta * 0.28}px, 0, 0) rotate(${dragDelta * 0.035}deg)` } : undefined}
             >
-              <img src={showBack ? product.back : product.front} alt={showBack ? product.backAlt : product.frontAlt} fetchPriority="high" draggable={false} />
+              <img src={showBack && product.back ? product.back : product.front} alt={showBack && product.back ? product.backAlt : product.frontAlt} fetchPriority="high" draggable={false} />
             </div>
           )}
           <div className={`mb-ground-shadow ${transition || isFlying ? "is-hidden" : ""}`} aria-hidden="true" />
@@ -289,16 +290,19 @@ export function MajobelaHome() {
 
         <div className="mb-hero-dock">
           <div className="mb-feature-details">
-            <p className="mb-kicker">THE ORIGINAL TEE</p>
+            <p className="mb-kicker">{displayedProduct.color.toUpperCase()} TEE</p>
             <h2 key={`${displayedProduct.id}-${transition?.sequence ?? "stable"}`} className="mb-product-name" aria-live="polite">{displayedProduct.name}</h2>
-            <button className="mb-view-back" type="button" aria-pressed={showBack} disabled={!!transition || isFlying || isReturning} onClick={() => {
-              pauseAutoplay()
-              setShowBack((current) => !current)
-            }}>
-              {showBack ? "View front" : "View back"} <ArrowUpRight aria-hidden="true" />
-            </button>
+            <p className="mb-product-meta">R{displayedProduct.price} <span aria-hidden="true">·</span> Sizes XS–XL</p>
+            {displayedProduct.back && (
+              <button className="mb-view-back" type="button" aria-pressed={showBack} disabled={!!transition || isFlying || isReturning} onClick={() => {
+                pauseAutoplay()
+                setShowBack((current) => !current)
+              }}>
+                {showBack ? "View front" : "View back"} <ArrowUpRight aria-hidden="true" />
+              </button>
+            )}
           </div>
-          <div className="mb-shopping-bar" role="group" aria-label="Product quantity and purchase">
+          <div className="mb-shopping-bar" role="group" aria-label="Product size, quantity and purchase">
             <div className="mb-quantity-control" role="group" aria-label="Quantity">
               <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => {
                 pauseAutoplay()
@@ -310,6 +314,18 @@ export function MajobelaHome() {
                 setQuantity((current) => Math.min(9, current + 1))
               }}><Plus aria-hidden="true" /></button>
             </div>
+            <select
+              className="mb-size-select"
+              aria-label={`Size for ${displayedProduct.name}`}
+              value={selectedSize}
+              disabled={!!transition || isFlying || isReturning}
+              onChange={(event) => {
+                pauseAutoplay()
+                setSelectedSize(event.target.value as ProductSize)
+              }}
+            >
+              {PRODUCT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
             <button className="mb-buy-button" type="button" disabled={!!transition || isFlying || isReturning} onClick={handleBuyNow}>
               {isFlying || isReturning ? "Adding…" : "Buy now"}
               <ArrowUpRight aria-hidden="true" />

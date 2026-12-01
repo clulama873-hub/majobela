@@ -17,6 +17,7 @@ export function CartPage() {
     return product ? [{ ...item, product }] : []
   }), [items])
   const totalQuantity = cartProducts.reduce((total, item) => total + item.quantity, 0)
+  const merchandiseSubtotal = cartProducts.reduce((total, item) => total + item.product.price * item.quantity, 0)
 
   function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -31,14 +32,15 @@ export function CartPage() {
       return
     }
 
-    const orderLines = cartProducts.map(({ product, quantity }) =>
-      `- Product: ${product.name}\n  Colour: ${product.color}\n  Quantity: ${quantity}`,
+    const orderLines = cartProducts.map(({ product, size, quantity }) =>
+      `- Product: ${product.name}\n  Colour: ${product.color}\n  Size: ${size}\n  Unit price: R${product.price}\n  Quantity: ${quantity}\n  Line total: R${product.price * quantity}`,
     ).join("\n")
     const message = [
       "Hello MAJOBELA! I would like to place an order.",
       "",
       "ORDER DETAILS:",
       orderLines,
+      `Merchandise subtotal: R${merchandiseSubtotal}`,
       "",
       "CUSTOMER DETAILS:",
       `Full name: ${name}`,
@@ -63,20 +65,20 @@ export function CartPage() {
 
       <div className="mb-cart-layout">
         <section className="mb-cart-review" aria-label="Cart items">
-          {cartProducts.length ? cartProducts.map(({ product, quantity }) => (
-            <article className="mb-cart-page-item" key={product.id}>
+          {cartProducts.length ? cartProducts.map(({ product, size, quantity }) => (
+            <article className="mb-cart-page-item" key={`${product.id}-${size}`}>
               <div className="mb-cart-page-image"><img src={product.front} alt={product.frontAlt} /></div>
               <div className="mb-cart-page-copy">
-                <p className="mb-kicker">{product.color}</p>
+                <p className="mb-kicker">{product.color} · SIZE {size}</p>
                 <h2>{product.name}</h2>
-                <p>Front &amp; back print</p>
-                <div className="mb-cart-quantity" aria-label={`Quantity for ${product.name}`}>
-                  <button type="button" aria-label={`Decrease ${product.name} quantity`} onClick={() => setQuantity(product.id, quantity - 1)}><Minus aria-hidden="true" /></button>
+                <p>R{product.price} each</p>
+                <div className="mb-cart-quantity" aria-label={`Quantity for ${product.name}, size ${size}`}>
+                  <button type="button" aria-label={`Decrease ${product.name} size ${size} quantity`} onClick={() => setQuantity(product.id, size, quantity - 1)}><Minus aria-hidden="true" /></button>
                   <span>{quantity}</span>
-                  <button type="button" aria-label={`Increase ${product.name} quantity`} onClick={() => setQuantity(product.id, quantity + 1)}><Plus aria-hidden="true" /></button>
+                  <button type="button" aria-label={`Increase ${product.name} size ${size} quantity`} onClick={() => setQuantity(product.id, size, quantity + 1)}><Plus aria-hidden="true" /></button>
                 </div>
               </div>
-              <button className="mb-cart-remove" type="button" onClick={() => removeItem(product.id)}>
+              <button className="mb-cart-remove" type="button" onClick={() => removeItem(product.id, size)}>
                 <Trash2 aria-hidden="true" /><span>Remove</span>
               </button>
             </article>
@@ -86,7 +88,7 @@ export function CartPage() {
               <a className="mb-text-button" href="/collection">Explore the collection <span aria-hidden="true">→</span></a>
             </div>
           )}
-          <p className="mb-cart-price-note">Size and pricing details are not listed yet. Please confirm availability and price with MAJOBELA before completing your order.</p>
+          <p className="mb-cart-price-note">Merchandise subtotal: R{merchandiseSubtotal}. Delivery details can be confirmed with MAJOBELA on WhatsApp.</p>
         </section>
 
         <form className="mb-checkout-form" onSubmit={placeOrder} noValidate>

@@ -470,11 +470,17 @@
 
 .mb-product-name {
   max-width: 350px;
-  margin: 0 0 8px;
+  margin: 0 0 5px;
   font-size: clamp(13px, 1.5vw, 17px);
   font-weight: 600;
   letter-spacing: -.025em;
   animation: mb-name-change .65s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.mb-product-meta {
+  margin: 0 0 8px;
+  color: #666;
+  font-size: 9px;
 }
 
 .mb-view-back {
@@ -498,6 +504,23 @@
   border: 1px solid var(--mb-line);
   background: var(--mb-white);
   box-shadow: 0 8px 24px rgb(0 0 0 / 5%);
+}
+
+.mb-size-select,
+.mb-card-size-select {
+  min-height: 39px;
+  border: 1px solid var(--mb-line);
+  border-radius: 0;
+  padding: 0 8px;
+  background: var(--mb-white);
+  color: var(--mb-ink);
+  font: inherit;
+  font-size: 9px;
+}
+
+.mb-size-select {
+  width: 62px;
+  cursor: pointer;
 }
 
 .mb-quantity-control {
@@ -710,6 +733,11 @@
   display: flex;
   align-items: center;
   gap: 15px;
+}
+
+.mb-card-size-select {
+  min-height: 35px;
+  cursor: pointer;
 }
 
 .mb-text-button {
@@ -1255,6 +1283,26 @@
   .mb-shopping-bar {
     min-height: 43px;
     justify-content: space-between;
+    gap: 5px;
+  }
+
+  .mb-quantity-control {
+    gap: 0;
+    padding: 0;
+  }
+
+  .mb-quantity-control button {
+    width: 25px;
+  }
+
+  .mb-quantity-control output {
+    min-width: 16px;
+  }
+
+  .mb-size-select {
+    width: 58px;
+    min-height: 35px;
+    padding: 0 5px;
   }
 
   .mb-buy-button {
