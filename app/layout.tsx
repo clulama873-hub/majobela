@@ -6,7 +6,7 @@ import { StoreShell } from '@/components/store-shell'
 
 export const metadata: Metadata = {
   title: 'MAJOBELA — Clothing & Essentials',
-  description: 'Explore all MAJOBELA T-shirt designs. Every tee is R200 and available in sizes XS to XL.',
+  description: 'Explore MAJOBELA T-shirts in sizes XS through 3XL, alongside the panel cap collection.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -42,6 +42,8 @@ export default function RootLayout({
       <head>
         <link rel="preload" as="image" href="/products/white-front.png" />
         <link rel="preload" as="image" href="/products/black-front.png" />
+        <link rel="preload" as="image" href="/products/panel-cap-blue-front.png" />
+        <link rel="preload" as="image" href="/products/panel-cap-red-front.png" />
       </head>
       <body className="antialiased">
         <StoreShell>{children}</StoreShell>

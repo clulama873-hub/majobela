@@ -1,28 +1,33 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
-
-import { PRODUCT_SIZES, type ProductSize } from "@/lib/products"
+import { PRODUCTS } from "@/lib/products"
 
 export type CartItem = {
   productId: string
-  size: ProductSize
+  selection: string
   quantity: number
 }
 
 type CartContextValue = {
   items: CartItem[]
   itemCount: number
-  addItem: (productId: string, size?: ProductSize, quantity?: number) => void
-  setQuantity: (productId: string, size: ProductSize, quantity: number) => void
-  removeItem: (productId: string, size: ProductSize) => void
+  addItem: (productId: string, selection: string, quantity?: number) => void
+  setQuantity: (productId: string, selection: string, quantity: number) => void
+  removeItem: (productId: string, selection: string) => void
 }
 
 const CART_STORAGE_KEY = "majobela-cart-v1"
 const CartContext = createContext<CartContextValue | null>(null)
 
-function isProductSize(size: unknown): size is ProductSize {
-  return typeof size === "string" && PRODUCT_SIZES.some((availableSize) => availableSize === size)
+function getDefaultSelection(productId: string) {
+  const product = PRODUCTS.find((entry) => entry.id === productId)
+  return product?.kind === "tee" ? "M" : product?.options[0] ?? "M"
+}
+
+function isProductSelection(productId: string, selection: unknown): selection is string {
+  const product = PRODUCTS.find((entry) => entry.id === productId)
+  return typeof selection === "string" && Boolean(product?.options.includes(selection))
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -42,13 +47,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
               typeof record.productId !== "string" ||
               typeof record.quantity !== "number" ||
               !Number.isInteger(record.quantity) ||
-              record.quantity <= 0
+              record.quantity <= 0 ||
+              !PRODUCTS.some((product) => product.id === record.productId)
             ) return []
-            return [{
-              productId: record.productId,
-              quantity: record.quantity,
-              size: isProductSize(record.size) ? record.size : "M",
-            }]
+
+            const selection = isProductSelection(record.productId, record.selection)
+              ? record.selection
+              : isProductSelection(record.productId, record.size)
+                ? record.size
+                : getDefaultSelection(record.productId)
+
+            return [{ productId: record.productId, quantity: record.quantity, selection }]
           }))
         }
       }
@@ -67,23 +76,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [isReady, items])
 
-  const addItem = useCallback((productId: string, size: ProductSize = "M", quantity = 1) => {
+  const addItem = useCallback((productId: string, selection: string, quantity = 1) => {
+    if (!isProductSelection(productId, selection) || !Number.isInteger(quantity) || quantity <= 0) return
     setItems((current) => {
-      const existing = current.find((item) => item.productId === productId && item.size === size)
+      const existing = current.find((item) => item.productId === productId && item.selection === selection)
       return existing
-        ? current.map((item) => item.productId === productId && item.size === size ? { ...item, quantity: item.quantity + quantity } : item)
-        : [...current, { productId, size, quantity }]
+        ? current.map((item) => item.productId === productId && item.selection === selection ? { ...item, quantity: item.quantity + quantity } : item)
+        : [...current, { productId, selection, quantity }]
     })
   }, [])
 
-  const setQuantity = useCallback((productId: string, size: ProductSize, quantity: number) => {
+  const setQuantity = useCallback((productId: string, selection: string, quantity: number) => {
     setItems((current) => quantity > 0
-      ? current.map((item) => item.productId === productId && item.size === size ? { ...item, quantity } : item)
-      : current.filter((item) => item.productId !== productId || item.size !== size))
+      ? current.map((item) => item.productId === productId && item.selection === selection ? { ...item, quantity } : item)
+      : current.filter((item) => item.productId !== productId || item.selection !== selection))
   }, [])
 
-  const removeItem = useCallback((productId: string, size: ProductSize) => {
-    setItems((current) => current.filter((item) => item.productId !== productId || item.size !== size))
+  const removeItem = useCallback((productId: string, selection: string) => {
+    setItems((current) => current.filter((item) => item.productId !== productId || item.selection !== selection))
   }, [])
 
   const value = useMemo(() => ({

@@ -10,7 +10,7 @@ import {
   Plus,
 } from "lucide-react"
 import { useCart } from "@/components/cart-provider"
-import { PRODUCT_SIZES, PRODUCTS, type ProductSize } from "@/lib/products"
+import { PRODUCTS } from "@/lib/products"
 
 const products = PRODUCTS
 
@@ -22,7 +22,7 @@ export function MajobelaHome() {
   const [showBack, setShowBack] = useState(false)
   const [transition, setTransition] = useState<Swap | null>(null)
   const [quantity, setQuantity] = useState(1)
-  const [selectedSize, setSelectedSize] = useState<ProductSize>("M")
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({})
   const { addItem } = useCart()
   const [isDragging, setIsDragging] = useState(false)
   const [dragDelta, setDragDelta] = useState(0)
@@ -49,6 +49,7 @@ export function MajobelaHome() {
   const product = products[activeIndex]
   const displayedIndex = transition?.to ?? activeIndex
   const displayedProduct = products[displayedIndex]
+  const selectedOption = selectedOptions[displayedProduct.id] ?? (displayedProduct.kind === "tee" ? "M" : displayedProduct.options[0] ?? "M")
 
   const pauseAutoplay = useCallback((duration = 5500) => {
     setIsAutoPaused(true)
@@ -108,8 +109,8 @@ export function MajobelaHome() {
     requestProductRef.current(nextIndex)
   }, [pauseAutoplay])
 
-  const addToCart = (index: number, amount: number, size: ProductSize) => {
-    addItem(products[index].id, size, amount)
+  const addToCart = (index: number, amount: number, selection: string) => {
+    addItem(products[index].id, selection, amount)
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -178,7 +179,7 @@ export function MajobelaHome() {
 
       setFlight(null)
       setIsFlying(false)
-      addToCart(activeIndexRef.current, quantity, selectedSize)
+      addToCart(activeIndexRef.current, quantity, selectedOption)
       setIsReturning(true)
       window.setTimeout(() => {
         setIsReturning(false)
@@ -239,7 +240,7 @@ export function MajobelaHome() {
     <main className="mb-home">
       <section
         className={`mb-hero ${transition ? "is-swapping" : ""}`}
-        aria-label="Featured MAJOBELA tees"
+        aria-label="Featured MAJOBELA products"
       >
         <div className="mb-hero-topline">
           <span>{String(displayedIndex + 1).padStart(2, "0")} / {String(products.length).padStart(2, "0")}</span>
@@ -282,7 +283,7 @@ export function MajobelaHome() {
           <div className={`mb-ground-shadow ${transition || isFlying ? "is-hidden" : ""}`} aria-hidden="true" />
         </div>
 
-        <div className="mb-product-controls" role="group" aria-label="Featured tee controls">
+        <div className="mb-product-controls" role="group" aria-label="Featured product controls">
           <button type="button" className="mb-round-control" aria-label="Previous product" disabled={isFlying || isReturning} onClick={() => requestDirection(-1)}><ArrowLeft aria-hidden="true" /></button>
           <span>{String(displayedIndex + 1).padStart(2, "0")} <i /> {String(products.length).padStart(2, "0")}</span>
           <button type="button" className="mb-round-control" aria-label="Next product" disabled={isFlying || isReturning} onClick={() => requestDirection(1)}><ArrowRight aria-hidden="true" /></button>
@@ -290,9 +291,13 @@ export function MajobelaHome() {
 
         <div className="mb-hero-dock">
           <div className="mb-feature-details">
-            <p className="mb-kicker">{displayedProduct.color.toUpperCase()} TEE</p>
+            <p className="mb-kicker">{displayedProduct.color.toUpperCase()} {displayedProduct.kind === "cap" ? "PANEL CAP" : "TEE"}</p>
             <h2 key={`${displayedProduct.id}-${transition?.sequence ?? "stable"}`} className="mb-product-name" aria-live="polite">{displayedProduct.name}</h2>
-            <p className="mb-product-meta">R{displayedProduct.price} <span aria-hidden="true">·</span> Sizes XS–XL</p>
+            <p className="mb-product-meta">
+              {displayedProduct.price === null ? "Price on request" : `R${displayedProduct.price}`}
+              <span aria-hidden="true"> · </span>
+              {displayedProduct.optionLabel === "Size" ? "Sizes XS–3XL" : "Adjustable fit"}
+            </p>
             {displayedProduct.back && (
               <button className="mb-view-back" type="button" aria-pressed={showBack} disabled={!!transition || isFlying || isReturning} onClick={() => {
                 pauseAutoplay()
@@ -316,15 +321,15 @@ export function MajobelaHome() {
             </div>
             <select
               className="mb-size-select"
-              aria-label={`Size for ${displayedProduct.name}`}
-              value={selectedSize}
+              aria-label={`${displayedProduct.optionLabel} for ${displayedProduct.name}`}
+              value={selectedOption}
               disabled={!!transition || isFlying || isReturning}
               onChange={(event) => {
                 pauseAutoplay()
-                setSelectedSize(event.target.value as ProductSize)
+                setSelectedOptions((current) => ({ ...current, [displayedProduct.id]: event.target.value }))
               }}
             >
-              {PRODUCT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+              {displayedProduct.options.map((option) => <option key={option} value={option}>{option}</option>)}
             </select>
             <button className="mb-buy-button" type="button" disabled={!!transition || isFlying || isReturning} onClick={handleBuyNow}>
               {isFlying || isReturning ? "Adding…" : "Buy now"}
