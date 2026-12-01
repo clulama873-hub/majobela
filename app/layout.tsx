@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import './majobela-home.css'
+import { StoreShell } from '@/components/store-shell'
 
 export const metadata: Metadata = {
   title: 'MAJOBELA — Clothing & Essentials',
@@ -43,7 +44,7 @@ export default function RootLayout({
         <link rel="preload" as="image" href="/products/black-front.png" />
       </head>
       <body className="antialiased">
-        {children}
+        <StoreShell>{children}</StoreShell>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

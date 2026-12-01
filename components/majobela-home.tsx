@@ -8,162 +8,21 @@ import {
   ArrowUpRight,
   Minus,
   Plus,
-  Search,
-  ShoppingBag,
-  X,
 } from "lucide-react"
+import { useCart } from "@/components/cart-provider"
+import { PRODUCTS } from "@/lib/products"
 
-type Product = {
-  id: string
-  name: string
-  color: string
-  front: string
-  back: string
-  frontAlt: string
-  backAlt: string
-}
+const products = PRODUCTS
 
 type Swap = { from: number; to: number; sequence: number }
 type Flight = { src: string; x: number; y: number; width: number; height: number; opacity: number; scale: number }
-
-const products: Product[] = [
-  {
-    id: "white",
-    name: "MAJOBELA OG White Tee",
-    color: "White",
-    front: "/products/white-front.png",
-    back: "/products/white-back.png",
-    frontAlt: "Front of the MAJOBELA OG White Tee, isolated on a transparent background",
-    backAlt: "Back of the MAJOBELA OG White Tee with the Small Boys Can’t Relate print",
-  },
-  {
-    id: "black",
-    name: "MAJOBELA OG Black Tee",
-    color: "Black",
-    front: "/products/black-front.png",
-    back: "/products/black-back.png",
-    frontAlt: "Front of the MAJOBELA OG Black Tee, isolated on a transparent background",
-    backAlt: "Back of the MAJOBELA OG Black Tee with the Small Boys Can’t Relate print",
-  },
-]
-
-function ProductCard({
-  product,
-  index,
-  onView,
-  onAdd,
-}: {
-  product: Product
-  index: number
-  onView: (index: number) => void
-  onAdd: (index: number) => void
-}) {
-  const [showBack, setShowBack] = useState(false)
-  const image = showBack ? product.back : product.front
-  const alt = showBack ? product.backAlt : product.frontAlt
-
-  return (
-    <article className="mb-product-card">
-      <div className="mb-card-art">
-        <span className="mb-card-index">0{index + 1} / 02</span>
-        <img src={image} alt={alt} loading="lazy" />
-        <button
-          className="mb-card-view"
-          type="button"
-          aria-label={`Show ${product.color.toLowerCase()} tee ${showBack ? "front" : "back"}`}
-          aria-pressed={showBack}
-          onClick={() => setShowBack((current) => !current)}
-        >
-          {showBack ? "Front view" : "Back view"}
-          <ArrowUpRight aria-hidden="true" />
-        </button>
-      </div>
-      <div className="mb-card-details">
-        <div>
-          <h3>{product.name}</h3>
-          <p>Front &amp; back print</p>
-        </div>
-        <div className="mb-card-actions">
-          <button className="mb-text-button" type="button" onClick={() => onView(index)}>
-            View tee <ArrowUpRight aria-hidden="true" />
-          </button>
-          <button className="mb-card-add" type="button" onClick={() => onAdd(index)}>
-            Add to bag <Plus aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    </article>
-  )
-}
-
-function CartPanel({
-  cart,
-  onClose,
-  onUpdate,
-}: {
-  cart: Record<string, number>
-  onClose: () => void
-  onUpdate: (id: string, amount: number) => void
-}) {
-  const cartProducts = products.filter((product) => (cart[product.id] ?? 0) > 0)
-  const totalItems = Object.values(cart).reduce((total, quantity) => total + quantity, 0)
-
-  return (
-    <div className="mb-overlay" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose()
-    }}>
-      <aside className="mb-cart-panel" role="dialog" aria-modal="true" aria-labelledby="mb-cart-title">
-        <div className="mb-panel-heading">
-          <div>
-            <p className="mb-kicker">YOUR SELECTION</p>
-            <h2 id="mb-cart-title">The bag <span>({totalItems})</span></h2>
-          </div>
-          <button className="mb-icon-button" type="button" aria-label="Close shopping bag" onClick={onClose}>
-            <X aria-hidden="true" />
-          </button>
-        </div>
-        {cartProducts.length ? (
-          <div className="mb-cart-items">
-            {cartProducts.map((product) => (
-              <article className="mb-cart-item" key={product.id}>
-                <div className="mb-cart-thumb"><img src={product.front} alt="" /></div>
-                <div className="mb-cart-item-copy">
-                  <h3>{product.name}</h3>
-                  <p>{product.color}</p>
-                  <div className="mb-cart-quantity" aria-label={`Quantity for ${product.name}`}>
-                    <button type="button" aria-label={`Remove one ${product.name}`} onClick={() => onUpdate(product.id, -1)}><Minus aria-hidden="true" /></button>
-                    <span>{cart[product.id]}</span>
-                    <button type="button" aria-label={`Add one ${product.name}`} onClick={() => onUpdate(product.id, 1)}><Plus aria-hidden="true" /></button>
-                  </div>
-                </div>
-                <button className="mb-remove-item" type="button" aria-label={`Remove ${product.name} from bag`} onClick={() => onUpdate(product.id, -(cart[product.id] ?? 0))}>Remove</button>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="mb-cart-empty">
-            <ShoppingBag aria-hidden="true" />
-            <p>Your bag is waiting.</p>
-            <button className="mb-text-button" type="button" onClick={onClose}>Continue exploring <ArrowRight aria-hidden="true" /></button>
-          </div>
-        )}
-        <p className="mb-cart-note">Checkout is not connected yet. Your bag is saved for this visit.</p>
-      </aside>
-    </div>
-  )
-}
 
 export function MajobelaHome() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [showBack, setShowBack] = useState(false)
   const [transition, setTransition] = useState<Swap | null>(null)
   const [quantity, setQuantity] = useState(1)
-  const [cart, setCart] = useState<Record<string, number>>({})
-  const [cartOpen, setCartOpen] = useState(false)
-  const [cartBumping, setCartBumping] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState("")
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { addItem } = useCart()
   const [isDragging, setIsDragging] = useState(false)
   const [dragDelta, setDragDelta] = useState(0)
   const [isFlying, setIsFlying] = useState(false)
@@ -181,7 +40,6 @@ export function MajobelaHome() {
   const dragRef = useRef<{ pointerId: number; startX: number } | null>(null)
   const heroVisualRef = useRef<HTMLDivElement>(null)
   const flyingVisualRef = useRef<HTMLDivElement>(null)
-  const cartButtonRef = useRef<HTMLButtonElement>(null)
   const transitionTimerRef = useRef<number | null>(null)
   const interactionTimerRef = useRef<number | null>(null)
   const flightFrameRef = useRef<number | null>(null)
@@ -190,8 +48,6 @@ export function MajobelaHome() {
   const product = products[activeIndex]
   const displayedIndex = transition?.to ?? activeIndex
   const displayedProduct = products[displayedIndex]
-  const cartCount = Object.values(cart).reduce((total, amount) => total + amount, 0)
-  const searchResults = products.filter((item) => item.name.toLowerCase().includes(searchQuery.toLowerCase().trim()))
 
   const pauseAutoplay = useCallback((duration = 5500) => {
     setIsAutoPaused(true)
@@ -252,37 +108,7 @@ export function MajobelaHome() {
   }, [pauseAutoplay])
 
   const addToCart = (index: number, amount: number) => {
-    setCart((current) => ({
-      ...current,
-      [products[index].id]: (current[products[index].id] ?? 0) + amount,
-    }))
-  }
-
-  const updateCart = (id: string, amount: number) => {
-    setCart((current) => {
-      const nextAmount = Math.max(0, (current[id] ?? 0) + amount)
-      if (!nextAmount) {
-        const next = { ...current }
-        delete next[id]
-        return next
-      }
-      return { ...current, [id]: nextAmount }
-    })
-  }
-
-  const selectProduct = (index: number) => {
-    if (busyRef.current) return
-    pauseAutoplay()
-    setSearchOpen(false)
-    setMobileMenuOpen(false)
-    setShowBack(false)
-    if (transitionRef.current) {
-      pendingIndexRef.current = index
-    } else {
-      pendingIndexRef.current = null
-      requestProductRef.current(index)
-    }
-    document.getElementById("home")?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" })
+    addItem(products[index].id, amount)
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -308,9 +134,10 @@ export function MajobelaHome() {
   }
 
   const handleBuyNow = () => {
-    if (busyRef.current || transitionRef.current || !heroVisualRef.current || !cartButtonRef.current) return
+    const cartButton = document.querySelector<HTMLElement>(".mb-cart-trigger")
+    if (busyRef.current || transitionRef.current || !heroVisualRef.current || !cartButton) return
     const sourceRect = heroVisualRef.current.getBoundingClientRect()
-    const cartRect = cartButtonRef.current.getBoundingClientRect()
+    const cartRect = cartButton.getBoundingClientRect()
     const start = { x: sourceRect.left + sourceRect.width / 2, y: sourceRect.top + sourceRect.height / 2 }
     const end = { x: cartRect.left + cartRect.width / 2, y: cartRect.top + cartRect.height / 2 }
     const control = {
@@ -351,8 +178,6 @@ export function MajobelaHome() {
       setFlight(null)
       setIsFlying(false)
       addToCart(activeIndexRef.current, quantity)
-      setCartBumping(true)
-      window.setTimeout(() => setCartBumping(false), 700)
       setIsReturning(true)
       window.setTimeout(() => {
         setIsReturning(false)
@@ -387,15 +212,9 @@ export function MajobelaHome() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setCartOpen(false)
-        setSearchOpen(false)
-        setMobileMenuOpen(false)
-        return
-      }
       const target = event.target
       const onProductArrow = target instanceof HTMLElement && !!target.closest(".mb-product-controls")
-      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, [role='dialog']") || (!onProductArrow && target.closest("button, a")))) return
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea") || (!onProductArrow && target.closest("button, a")))) return
       if (event.key === "ArrowLeft") {
         event.preventDefault()
         requestDirection(-1)
@@ -416,55 +235,7 @@ export function MajobelaHome() {
   }, [])
 
   return (
-    <main className="mb-site">
-      <header className="mb-header" id="home">
-        <a className="mb-brand" href="#home" aria-label="MAJOBELA home">MAJOBELA<span>®</span></a>
-        <nav className={`mb-nav ${mobileMenuOpen ? "is-open" : ""}`} aria-label="Main navigation">
-          <a href="#home" aria-current="page" onClick={() => setMobileMenuOpen(false)}>Home</a>
-          <a href="#collection" onClick={() => setMobileMenuOpen(false)}>Collection</a>
-          <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
-          <a href="#contact" onClick={() => setMobileMenuOpen(false)}>Contact</a>
-        </nav>
-        <div className="mb-header-actions">
-          <button className="mb-mobile-menu" type="button" aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileMenuOpen} onClick={() => {
-            pauseAutoplay()
-            setMobileMenuOpen((open) => !open)
-          }}>
-            <span>{mobileMenuOpen ? "CLOSE" : "MENU"}</span>
-          </button>
-          <button className="mb-icon-button" type="button" aria-label="Search the collection" aria-expanded={searchOpen} onClick={() => {
-            pauseAutoplay()
-            setSearchOpen((open) => !open)
-            setCartOpen(false)
-          }}>
-            {searchOpen ? <X aria-hidden="true" /> : <Search aria-hidden="true" />}
-          </button>
-          <button ref={cartButtonRef} className={`mb-cart-trigger ${cartBumping ? "is-bumping" : ""}`} type="button" aria-label={`Open shopping bag, ${cartCount} ${cartCount === 1 ? "item" : "items"}`} onClick={() => {
-            pauseAutoplay()
-            setCartOpen(true)
-            setSearchOpen(false)
-            setMobileMenuOpen(false)
-          }}>
-            <ShoppingBag aria-hidden="true" strokeWidth={1.5} />
-            <span className="mb-cart-count" aria-live="polite" aria-atomic="true">{cartCount}</span>
-          </button>
-        </div>
-        {searchOpen && (
-          <div className="mb-search-panel" role="dialog" aria-label="Search collection">
-            <label className="mb-search-field">
-              <Search aria-hidden="true" />
-              <input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Find your tee" aria-label="Search products" />
-            </label>
-            <div className="mb-search-results">
-              {searchResults.length ? searchResults.map((item) => {
-                const index = products.findIndex((entry) => entry.id === item.id)
-                return <button key={item.id} type="button" onClick={() => selectProduct(index)}>{item.name}<ArrowUpRight aria-hidden="true" /></button>
-              }) : <p>No tees match that search.</p>}
-            </div>
-          </div>
-        )}
-      </header>
-
+    <main className="mb-home">
       <section
         className={`mb-hero ${transition ? "is-swapping" : ""}`}
         aria-label="Featured MAJOBELA OG tees"
@@ -478,7 +249,7 @@ export function MajobelaHome() {
         <div className="mb-hero-copy">
           <p className="mb-kicker"><span /> CLOTHING &amp; ESSENTIALS</p>
           <h1>Original<br />collection.</h1>
-          <a href="#collection" className="mb-shop-link">Explore the collection <ArrowDown aria-hidden="true" /></a>
+          <a href="/collection" className="mb-shop-link">Explore the collection <ArrowDown aria-hidden="true" /></a>
         </div>
 
         <div
@@ -557,42 +328,6 @@ export function MajobelaHome() {
         )}
       </section>
 
-      <section className="mb-collection" id="collection">
-        <div className="mb-section-heading">
-          <div>
-            <p className="mb-kicker"><span /> TWO COLORWAYS / ONE ORIGINAL</p>
-            <h2>The OG<br /><span>collection.</span></h2>
-          </div>
-          <p>MAJOBELA OG.<br />Made to be worn your way.</p>
-        </div>
-        <div className="mb-product-grid">
-          {products.map((item, index) => <ProductCard key={item.id} product={item} index={index} onView={selectProduct} onAdd={(productIndex) => {
-            pauseAutoplay()
-            addToCart(productIndex, 1)
-          }} />)}
-        </div>
-        <div className="mb-collection-foot"><span>MAJOBELA / 001</span><span>WHITE &amp; BLACK</span></div>
-      </section>
-
-      <section className="mb-about" id="about">
-        <div className="mb-about-label"><span>MAJOBELA</span><span>ABOUT THE BRAND</span></div>
-        <div className="mb-about-content">
-          <p className="mb-kicker"><span /> A POINT OF VIEW</p>
-          <h2>Style that<br />speaks <em>first.</em></h2>
-          <p className="mb-about-copy">MAJOBELA is clothing. Individual style, made visible.</p>
-        </div>
-        <p className="mb-about-footer">ORIGINAL COLLECTION <span>01 — 02</span></p>
-      </section>
-
-      <footer className="mb-footer" id="contact">
-        <a className="mb-footer-brand" href="#home">MAJOBELA</a>
-        <p>CLOTHING &amp; ESSENTIALS</p>
-        <a className="mb-footer-top" href="#home">Back to top <ArrowUpRight aria-hidden="true" /></a>
-        <span className="mb-footer-contact">Contact details coming soon.</span>
-        <span className="mb-copyright">© MAJOBELA</span>
-      </footer>
-
-      {cartOpen && <CartPanel cart={cart} onClose={() => setCartOpen(false)} onUpdate={updateCart} />}
     </main>
   )
 }
