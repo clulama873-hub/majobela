@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import './majobela-home.css'
 
 export const metadata: Metadata = {
   title: 'MAJOBELA — Clothing & Essentials',
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light',
-  themeColor: '#f5f0e6',
+  themeColor: '#ffffff',
 }
 
 export default function RootLayout({
@@ -37,6 +38,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preload" as="image" href="/products/white-front.png" />
+        <link rel="preload" as="image" href="/products/black-front.png" />
+      </head>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
